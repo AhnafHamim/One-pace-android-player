@@ -66,7 +66,7 @@ fun showSettings(activity: Activity, changed: (SettingChange) -> Unit) {
         "Autoplay next episode:  ${if (store.autoplayNext) "On" else "Off"}",
         "Skip opening:  ${introModeName(store.introMode)}",
         "Opening length:  ${store.introSeconds} s",
-    )
+    ) + if (activity.isTv()) emptyArray<String>() else arrayOf("Playback gestures")
     val reopen = { c: SettingChange -> changed(c); showSettings(activity, changed) }
     dialog(activity)
         .setTitle("Settings")
@@ -78,9 +78,43 @@ fun showSettings(activity: Activity, changed: (SettingChange) -> Unit) {
                 3 -> { store.autoplayNext = !store.autoplayNext; reopen(SettingChange.AUTOPLAY) }
                 4 -> pickIntroMode(activity) { reopen(SettingChange.INTRO) }
                 5 -> pickIntroLength(activity) { reopen(SettingChange.INTRO) }
+                6 -> gestureSettings(activity) { showSettings(activity, changed) }
             }
         }
         .setNegativeButton("Close", null)
+        .show()
+}
+
+private fun gestureSettings(activity: Activity, back: () -> Unit) {
+    val store = App.store
+    val levels = listOf(0, 25, 50, 75, 100, 125, 150, 200)
+    fun label(value: Int, unit: String) = if (value == 0) "Off" else "$value$unit"
+    fun pick(title: String, options: List<Int>, current: Int, unit: String, save: (Int) -> Unit) {
+        dialog(activity)
+            .setTitle(title)
+            .setSingleChoiceItems(options.map { label(it, unit) }.toTypedArray(), options.indexOf(current)) { d, i ->
+                save(options[i])
+                d.dismiss()
+                gestureSettings(activity, back)
+            }
+            .setNegativeButton("Back") { _, _ -> gestureSettings(activity, back) }
+            .show()
+    }
+    val entries = arrayOf(
+        "Left swipe up/down · Brightness  " + label(store.brightnessSensitivity, "%"),
+        "Right swipe up/down · Volume  " + label(store.volumeSensitivity, "%"),
+        "Double-tap to seek  " + label(store.doubleTapSeconds, " s"),
+    )
+    dialog(activity)
+        .setTitle("Playback gestures")
+        .setItems(entries) { _, i ->
+            when (i) {
+                0 -> pick("Brightness sensitivity", levels, store.brightnessSensitivity, "%") { store.brightnessSensitivity = it }
+                1 -> pick("Volume sensitivity", levels, store.volumeSensitivity, "%") { store.volumeSensitivity = it }
+                2 -> pick("Double-tap left or right", listOf(0, 5, 10, 15, 20, 30, 45, 60), store.doubleTapSeconds, " s") { store.doubleTapSeconds = it }
+            }
+        }
+        .setNegativeButton("Back") { _, _ -> back() }
         .show()
 }
 

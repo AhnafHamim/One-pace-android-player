@@ -42,6 +42,18 @@ class Store(private val ctx: Context) {
         get() = prefs.getInt("introLen", 90)
         set(v) = prefs.edit().putInt("introLen", v).apply()
 
+    var doubleTapSeconds: Int
+        get() = prefs.getInt("doubleTapSeconds", 10)
+        set(v) = prefs.edit().putInt("doubleTapSeconds", v).apply()
+
+    var brightnessSensitivity: Int
+        get() = prefs.getInt("brightnessSensitivity", 100)
+        set(v) = prefs.edit().putInt("brightnessSensitivity", v).apply()
+
+    var volumeSensitivity: Int
+        get() = prefs.getInt("volumeSensitivity", 100)
+        set(v) = prefs.edit().putInt("volumeSensitivity", v).apply()
+
     // ---- catalog cache ----
     private fun catalogFile(lang: String) = File(ctx.filesDir, "catalog_$lang.json")
     fun loadCatalog(lang: String): String? = catalogFile(lang).takeIf { it.exists() }?.readText()

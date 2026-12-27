@@ -11,6 +11,7 @@ Using onepace.net in a TV browser with a remote is slow and fiddly. Pace Player 
 - **Made for the remote:** every screen works with the D-pad, OK and Back.
 - **Home screen:** a "Continue Watching" row and all arcs, with a large backdrop and a description that follow your selection.
 - **Arc screen:** a Start/Continue button and the full episode list with thumbnails, durations, descriptions and progress bars.
+- **Phone gestures:** Swipe up or down on the left for player brightness or on the right for media volume. Double-tap the left or right side to seek back or forward 10 seconds. Under Settings > Playback gestures, change the seek interval, tune each swipe sensitivity, or turn individual gestures off.
 - **Player:** Left/Right skips 10 s, OK pauses, and Back hides the controls and then exits. It remembers where you stopped and counts down to the next episode, continuing into the next arc.
 - **All 17 site languages:** Español (Latinoamérica), Português (Brasil), Français, Deutsch, Italiano, Polski, Čeština, Suomi, Türkçe, Ελληνικά, Русский, עברית, العربية, 日本語, 简体中文 and 繁體中文, plus English. Titles and descriptions are translated, and each episode plays in your language when it exists there. Otherwise it falls back to English.
 - **Versions:** Subtitles, Dub, Dub + closed captions, or Dub + dubtitles, at 1080p, 720p or 480p.

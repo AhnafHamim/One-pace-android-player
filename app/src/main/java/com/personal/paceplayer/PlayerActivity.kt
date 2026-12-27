@@ -25,6 +25,7 @@ import androidx.media3.ui.PlayerView
 class PlayerActivity : Activity() {
 
     private lateinit var playerView: PlayerView
+    private var gestures: PlaybackGestures? = null
     private lateinit var topInfo: View
     private lateinit var infoArc: TextView
     private lateinit var infoTitle: TextView
@@ -167,6 +168,12 @@ class PlayerActivity : Activity() {
         findViewById<View>(R.id.skipFifteen).setOnClickListener { adjustSkip(15_000L) }
         val tv = isTv()
         isTvDevice = tv
+        if (!tv) {
+            gestures = PlaybackGestures(this, playerView, findViewById(R.id.gestureFeedback)) {
+                player != null && loading.visibility != View.VISIBLE && nextUp.visibility != View.VISIBLE
+            }
+            playerView.setOnTouchListener(gestures)
+        }
         skipLabel = if (tv) "▲  Skip opening" else "Skip opening"
         undoLabel = if (tv) "◀  Undo skip" else "Undo skip"
         skipIntro.text = skipLabel
@@ -196,6 +203,7 @@ class PlayerActivity : Activity() {
 
     override fun onStop() {
         super.onStop()
+        gestures?.reset()
         main.removeCallbacks(saver)
         main.removeCallbacks(introWatch)
         cancelNext()
@@ -245,6 +253,7 @@ class PlayerActivity : Activity() {
     /** Finds the video file for [ep] (cached, or via the /go/ link) and plays it. */
     private fun start(ep: Episode, forceFresh: Boolean = false) {
         if (!::episode.isInitialized || episode.slug != ep.slug) { introDone = false; undoSkipPos = -1L }
+        gestures?.reset()
         episode = ep
         cancelNext()
         infoArc.text = "${ep.arcTitle} • Episode ${ep.number}".uppercase()
