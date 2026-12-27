@@ -8,6 +8,7 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
+import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 
@@ -48,7 +49,12 @@ class MainActivity : Activity() {
 
         web = WebHelper(this, findViewById<FrameLayout>(R.id.root))
 
-        arcRow.layoutManager = LinearLayoutManager(this, RecyclerView.HORIZONTAL, false)
+        // The home ScrollView handles vertical gestures for the header and all arcs.
+        val widthDp = resources.configuration.screenWidthDp
+        val columns = if (widthDp < 600) (widthDp / 170).coerceAtLeast(1)
+                      else ((widthDp - 96) / 210).coerceAtLeast(2)
+        arcRow.layoutManager = GridLayoutManager(this, columns)
+        arcRow.isNestedScrollingEnabled = false
         arcRow.adapter = arcAdapter
         continueRow.layoutManager = LinearLayoutManager(this, RecyclerView.HORIZONTAL, false)
         continueRow.adapter = continueAdapter

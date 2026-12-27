@@ -196,7 +196,11 @@ class ArcAdapter(
         set(v) { field = v; notifyDataSetChanged() }
 
     override fun onCreateViewHolder(p: ViewGroup, t: Int) =
-        CardHolder(LayoutInflater.from(p.context).inflate(R.layout.item_card, p, false))
+        CardHolder(LayoutInflater.from(p.context).inflate(R.layout.item_card, p, false).apply {
+            // Fill the grid cell while leaving Continue Watching cards at their fixed width.
+            layoutParams.width = ViewGroup.LayoutParams.MATCH_PARENT
+            findViewById<View>(R.id.cardContent).layoutParams.width = ViewGroup.LayoutParams.MATCH_PARENT
+        })
 
     override fun getItemCount() = items.size
 
