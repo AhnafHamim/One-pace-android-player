@@ -8,6 +8,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
@@ -188,24 +189,45 @@ class CardHolder(v: View) : RecyclerView.ViewHolder(v) {
     val progress: ProgressBar = v.findViewById(R.id.progress)
 }
 
-class ArcAdapter(
+// Every row contributes its actual height to the home ScrollView. Reuse cards on
+// resume so updating progress doesn't discard focus or the scroll position.
+class ArcGrid(
+    private val container: LinearLayout,
+    private val columns: Int,
     private val onFocus: (Arc) -> Unit,
     private val onClick: (Arc) -> Unit,
-) : RecyclerView.Adapter<CardHolder>() {
-    var items: List<Arc> = emptyList()
-        set(v) { field = v; notifyDataSetChanged() }
+) {
+    private val cards = mutableListOf<CardHolder>()
 
-    override fun onCreateViewHolder(p: ViewGroup, t: Int) =
-        CardHolder(LayoutInflater.from(p.context).inflate(R.layout.item_card, p, false).apply {
-            // Fill the grid cell while leaving Continue Watching cards at their fixed width.
-            layoutParams.width = ViewGroup.LayoutParams.MATCH_PARENT
-            findViewById<View>(R.id.cardContent).layoutParams.width = ViewGroup.LayoutParams.MATCH_PARENT
-        })
+    fun focusFirst() { cards.firstOrNull()?.itemView?.requestFocus() }
 
-    override fun getItemCount() = items.size
+    fun show(arcs: List<Arc>) {
+        if (cards.size != arcs.size) {
+            container.removeAllViews()
+            cards.clear()
+            val inflater = LayoutInflater.from(container.context)
+            for (start in arcs.indices step columns) {
+                val row = LinearLayout(container.context).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    clipChildren = false
+                }
+                container.addView(row, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                repeat(columns) { offset ->
+                    val card = inflater.inflate(R.layout.item_card, row, false)
+                    val params = card.layoutParams as LinearLayout.LayoutParams
+                    params.width = 0
+                    params.weight = 1f
+                    card.findViewById<View>(R.id.cardContent).layoutParams.width = ViewGroup.LayoutParams.MATCH_PARENT
+                    if (start + offset < arcs.size) cards.add(CardHolder(card))
+                    else card.visibility = View.INVISIBLE
+                    row.addView(card, params)
+                }
+            }
+        }
+        arcs.forEachIndexed { pos, arc -> bind(cards[pos], pos, arc) }
+    }
 
-    override fun onBindViewHolder(h: CardHolder, pos: Int) {
-        val arc = items[pos]
+    private fun bind(h: CardHolder, pos: Int, arc: Arc) {
         val store = App.store
         h.image.loadArt(arc.image ?: arc.episodes.firstOrNull()?.image)
         h.title.text = arc.title

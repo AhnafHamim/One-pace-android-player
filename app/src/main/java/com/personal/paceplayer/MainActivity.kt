@@ -8,7 +8,7 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
-import androidx.recyclerview.widget.GridLayoutManager
+import android.widget.LinearLayout
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 
@@ -21,12 +21,12 @@ class MainActivity : Activity() {
     private lateinit var heroDesc: TextView
     private lateinit var continueLabel: TextView
     private lateinit var continueRow: RecyclerView
-    private lateinit var arcRow: RecyclerView
+    private lateinit var arcRow: LinearLayout
     private lateinit var loading: View
     private lateinit var status: TextView
     private lateinit var retry: TextView
 
-    private val arcAdapter = ArcAdapter(onFocus = ::showArcHero, onClick = ::openArc)
+    private lateinit var arcGrid: ArcGrid
     private val continueAdapter = ContinueAdapter(onFocus = ::showEpisodeHero, onClick = ::play)
     private var refreshing = false
     private var firstRender = true
@@ -53,9 +53,7 @@ class MainActivity : Activity() {
         val widthDp = resources.configuration.screenWidthDp
         val columns = if (widthDp < 600) (widthDp / 170).coerceAtLeast(1)
                       else ((widthDp - 96) / 210).coerceAtLeast(2)
-        arcRow.layoutManager = GridLayoutManager(this, columns)
-        arcRow.isNestedScrollingEnabled = false
-        arcRow.adapter = arcAdapter
+        arcGrid = ArcGrid(arcRow, columns, ::showArcHero, ::openArc)
         continueRow.layoutManager = LinearLayoutManager(this, RecyclerView.HORIZONTAL, false)
         continueRow.adapter = continueAdapter
 
@@ -81,11 +79,10 @@ class MainActivity : Activity() {
         super.onResume()
         if (!firstRender && App.store.language != loadedLanguage) {
             Catalog.set(App.store.cachedArcs().ifEmpty { Catalog.arcs })
-            arcAdapter.items = Catalog.arcs
             refresh(userAsked = false, languageChanged = true)
         }
         if (Catalog.arcs.isNotEmpty() && !firstRender) {
-            arcAdapter.notifyItemRangeChanged(0, arcAdapter.itemCount)
+            arcGrid.show(Catalog.arcs)
             updateContinueRow()
         }
     }
@@ -128,7 +125,7 @@ class MainActivity : Activity() {
             val after = arcs.sumOf { it.episodes.size }
             if (blocking || firstRender) render()
             else {
-                arcAdapter.items = arcs
+                arcGrid.show(arcs)
                 updateContinueRow()
                 arcs.getOrNull(0)?.let(::showArcHero)
                 if (userAsked) Toast.makeText(
@@ -157,7 +154,7 @@ class MainActivity : Activity() {
             val cached = App.store.cachedArcs()
             if (cached.isNotEmpty()) {
                 Catalog.set(cached)
-                arcAdapter.items = cached
+                arcGrid.show(cached)
                 updateContinueRow()
                 cached.firstOrNull()?.let(::showArcHero)
             }
@@ -167,14 +164,14 @@ class MainActivity : Activity() {
 
     private fun render() {
         loading.visibility = View.GONE
-        arcAdapter.items = Catalog.arcs
+        arcGrid.show(Catalog.arcs)
         updateContinueRow()
         if (firstRender) {
             firstRender = false
             val cont = continueAdapter.items.firstOrNull()
             if (cont != null) showEpisodeHero(cont) else Catalog.arcs.firstOrNull()?.let(::showArcHero)
-            val target = if (cont != null) continueRow else arcRow
-            target.post { target.getChildAt(0)?.requestFocus() }
+            if (cont != null) continueRow.post { continueRow.getChildAt(0)?.requestFocus() }
+            else arcRow.post { arcGrid.focusFirst() }
         }
     }
 
