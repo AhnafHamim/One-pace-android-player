@@ -123,7 +123,7 @@ fun pickIntroMode(activity: Activity, done: () -> Unit) {
 
 fun pickIntroLength(activity: Activity, done: () -> Unit) {
     val store = App.store
-    val opts = listOf(60, 75, 85, 90, 100, 110, 120)
+    val opts = (30..180 step 5).toList()
     dialog(activity)
         .setTitle("Opening length (how far Skip jumps)")
         .setSingleChoiceItems(opts.map { "$it s" }.toTypedArray(), opts.indexOf(store.introSeconds)) { d, which ->

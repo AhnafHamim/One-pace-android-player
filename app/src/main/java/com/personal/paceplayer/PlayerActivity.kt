@@ -45,6 +45,7 @@ class PlayerActivity : Activity() {
     private var retriedFresh = false
     private var countdown = 0
     private lateinit var skipIntro: TextView
+    private lateinit var skipAdjustments: View
     /** Opening already skipped (or dismissed) in the current episode. */
     private var introDone = false
     /** Position before the last Skip opening, so ◀ can undo it; -1 if there is nothing to undo. */
@@ -57,6 +58,7 @@ class PlayerActivity : Activity() {
         override fun run() { saveProgress(); main.postDelayed(this, 5000) }
     }
     /** Button labels: a TV remote has ▲/◀ keys, a phone is tapped. Set in onCreate. */
+    private var isTvDevice = false
     private var skipLabel = ""
     private var undoLabel = ""
 
@@ -70,8 +72,14 @@ class PlayerActivity : Activity() {
             val p = player ?: return
             if (canUndoSkip()) {
                 setSkipButton(undoLabel, true)
+                if (!isTvDevice && p.playbackState == Player.STATE_READY) {
+                    skipAdjustments.visibility = View.VISIBLE
+                } else {
+                    skipAdjustments.visibility = View.GONE
+                }
                 return
             }
+            skipAdjustments.visibility = View.GONE
             val ready = p.playbackState == Player.STATE_READY && loading.visibility != View.VISIBLE
             val show = App.store.introMode != "off" && !introDone && ready && p.currentPosition <= INTRO_WINDOW_MS
             setSkipButton(skipLabel, show)
@@ -87,13 +95,25 @@ class PlayerActivity : Activity() {
 
     private fun skipOpening() {
         val p = player ?: return
-        if (introDone) return
+        if (introDone || p.playbackState != Player.STATE_READY) return
         val pos = p.currentPosition
+        val target = pos + App.store.introSeconds * 1000L
+        if (pos > INTRO_WINDOW_MS || (p.duration > 0 && target >= p.duration)) return
         introDone = true
         undoSkipPos = pos
         undoSkipUntil = SystemClock.uptimeMillis() + UNDO_SKIP_MS
-        p.seekTo(pos + App.store.introSeconds * 1000L)
+        p.seekTo(target)
         setSkipButton(undoLabel, true)
+    }
+
+    // Corrections never move the original undo point or change future episodes.
+    private fun adjustSkip(deltaMs: Long) {
+        val p = player ?: return
+        if (!canUndoSkip() || p.playbackState != Player.STATE_READY) return
+        val target = (p.currentPosition + deltaMs).coerceAtLeast(undoSkipPos)
+        if (p.duration > 0 && target >= p.duration) return
+        undoSkipUntil = SystemClock.uptimeMillis() + UNDO_SKIP_MS
+        p.seekTo(target)
     }
 
     private fun canUndoSkip() = undoSkipPos >= 0 && SystemClock.uptimeMillis() <= undoSkipUntil
@@ -105,6 +125,8 @@ class PlayerActivity : Activity() {
         undoSkipPos = -1L
         if (!ok) return false
         p.seekTo(pos)
+        introDone = false
+        skipAdjustments.visibility = View.GONE
         skipIntro.visibility = View.GONE
         return true
     }
@@ -139,7 +161,12 @@ class PlayerActivity : Activity() {
         nextTitle = findViewById(R.id.nextTitle)
         web = WebHelper(this, findViewById<FrameLayout>(R.id.root))
         skipIntro = findViewById(R.id.skipIntro)
+        skipAdjustments = findViewById(R.id.skipAdjustments)
+        findViewById<View>(R.id.skipBack).setOnClickListener { adjustSkip(-5_000L) }
+        findViewById<View>(R.id.skipFive).setOnClickListener { adjustSkip(5_000L) }
+        findViewById<View>(R.id.skipFifteen).setOnClickListener { adjustSkip(15_000L) }
         val tv = isTv()
+        isTvDevice = tv
         skipLabel = if (tv) "▲  Skip opening" else "Skip opening"
         undoLabel = if (tv) "◀  Undo skip" else "Undo skip"
         skipIntro.text = skipLabel
@@ -172,6 +199,7 @@ class PlayerActivity : Activity() {
         main.removeCallbacks(saver)
         main.removeCallbacks(introWatch)
         cancelNext()
+        undoSkipPos = -1L
         saveProgress()
         player?.release()
         player = null
@@ -196,7 +224,16 @@ class PlayerActivity : Activity() {
             .build()
         p.addListener(object : Player.Listener {
             override fun onPlaybackStateChanged(state: Int) {
-                if (state == Player.STATE_READY) loading.visibility = View.GONE
+                if (state == Player.STATE_BUFFERING && canUndoSkip()) {
+                    undoSkipUntil = Long.MAX_VALUE
+                    skipAdjustments.visibility = View.GONE
+                }
+                if (state == Player.STATE_READY) {
+                    loading.visibility = View.GONE
+                    if (undoSkipUntil == Long.MAX_VALUE && undoSkipPos >= 0) {
+                        undoSkipUntil = SystemClock.uptimeMillis() + UNDO_SKIP_MS
+                    }
+                }
                 if (state == Player.STATE_ENDED) onEnded()
             }
             override fun onPlayerError(error: PlaybackException) = onError(error)
