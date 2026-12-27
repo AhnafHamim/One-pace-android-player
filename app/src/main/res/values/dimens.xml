@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sizes for narrow windows (phones). values-w600dp/dimens.xml has the sizes for wide windows and TVs. -->
+<resources>
+    <dimen name="card_width">180dp</dimen>
+    <dimen name="card_height">101dp</dimen>
+    <dimen name="episode_thumb_width">128dp</dimen>
+    <dimen name="episode_thumb_height">72dp</dimen>
+    <dimen name="episode_title_size">15sp</dimen>
+</resources>

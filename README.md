@@ -1,8 +1,8 @@
 # Pace Player
 
-An unofficial Android TV app for watching [One Pace](https://onepace.net), built for the TV remote.
+An unofficial Android TV app for watching [One Pace](https://onepace.net), built for the TV remote and for phones.
 
-Using onepace.net in a TV browser with a remote is slow and fiddly. Pace Player gives you a fast, couch-friendly app instead: browse every arc, pick an episode, and it plays in a native full-screen player. It also runs on Android phones and tablets.
+Using onepace.net in a TV browser with a remote is slow and fiddly. Pace Player gives you a fast, couch-friendly app instead: browse every arc, pick an episode, and it plays in a native full-screen player. It also works on Android phones, tablets and foldables, in portrait or landscape.
 
 > **Not affiliated with the One Pace team.** This is a fan-made client. All content, titles, descriptions and artwork come from onepace.net and its video hosts. Please support the project through its [official channels](https://onepace.carrd.co/).
 
@@ -14,7 +14,7 @@ Using onepace.net in a TV browser with a remote is slow and fiddly. Pace Player 
 - **Player:** Left/Right skips 10 s, OK pauses, and Back hides the controls and then exits. It remembers where you stopped and counts down to the next episode, continuing into the next arc.
 - **All 17 site languages:** Español (Latinoamérica), Português (Brasil), Français, Deutsch, Italiano, Polski, Čeština, Suomi, Türkçe, Ελληνικά, Русский, עברית, العربية, 日本語, 简体中文 and 繁體中文, plus English. Titles and descriptions are translated, and each episode plays in your language when it exists there. Otherwise it falls back to English.
 - **Versions:** Subtitles, Dub, Dub + closed captions, or Dub + dubtitles, at 1080p, 720p or 480p.
-- **Skip opening:** in arcs that still have the opening (like Water 7), press ▲ or the *Skip opening* button during the first minutes to jump ahead (90 s by default, adjustable in Settings). After you use it once in an arc, later episodes of that arc skip it automatically, and ◀ takes you back. You can switch this to button-only or off in Settings.
+- **Skip opening:** in arcs that still have the opening (like Water 7), press ▲ or the *Skip opening* button during the first minutes to jump ahead (90 s by default, adjustable in Settings). For 10 seconds after that, the button changes to *Undo skip* (or press ◀ on a remote). You can turn the button off in Settings.
 - **Episode options:** hold OK on an episode to mark it watched or unwatched, mark everything up to it as watched, or play it from the start.
 - **Always current:** new releases on onepace.net appear without an app update. Press Refresh to check right away.
 

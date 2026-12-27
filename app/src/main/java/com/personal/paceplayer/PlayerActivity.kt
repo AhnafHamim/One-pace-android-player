@@ -4,12 +4,12 @@ import android.app.Activity
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.view.KeyEvent
 import android.view.View
 import android.view.WindowManager
 import android.widget.FrameLayout
 import android.widget.TextView
-import android.widget.Toast
 import androidx.annotation.OptIn
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
@@ -47,45 +47,66 @@ class PlayerActivity : Activity() {
     private lateinit var skipIntro: TextView
     /** Opening already skipped (or dismissed) in the current episode. */
     private var introDone = false
+    /** Position before the last Skip opening, so ◀ can undo it; -1 if there is nothing to undo. */
+    private var undoSkipPos = -1L
+    /** Uptime (ms) until which ◀ undoes the skip and doesn't seek back 10 s. */
+    private var undoSkipUntil = 0L
 
     private val main = Handler(Looper.getMainLooper())
     private val saver = object : Runnable {
         override fun run() { saveProgress(); main.postDelayed(this, 5000) }
     }
-    /** Shows the Skip opening button early in an episode, and skips by itself where it has learned to. */
+    /** Button labels: a TV remote has ▲/◀ keys, a phone is tapped. Set in onCreate. */
+    private var skipLabel = ""
+    private var undoLabel = ""
+
+    /**
+     * Shows the Skip opening button during the first minutes of an episode.
+     * For a few seconds after a skip, the same button offers to undo it.
+     */
     private val introWatch = object : Runnable {
         override fun run() {
             main.postDelayed(this, 500)
             val p = player ?: return
-            val store = App.store
-            val pos = p.currentPosition
-            val len = store.introSeconds * 1000L
+            if (canUndoSkip()) {
+                setSkipButton(undoLabel, true)
+                return
+            }
             val ready = p.playbackState == Player.STATE_READY && loading.visibility != View.VISIBLE
-            if (store.introMode == "off" || introDone || !ready || pos > INTRO_WINDOW_MS) {
-                skipIntro.visibility = View.GONE
-                return
-            }
-            val at = store.introStart(episode.arcSlug)
-            if (store.introMode == "auto" && at >= 0 && pos >= at - 500 && pos < at + len - 5_000) {
-                introDone = true
-                skipIntro.visibility = View.GONE
-                p.seekTo(at + len)
-                Toast.makeText(this@PlayerActivity, "Opening skipped (◀ to go back)", Toast.LENGTH_SHORT).show()
-                return
-            }
-            skipIntro.visibility = View.VISIBLE
+            val show = App.store.introMode != "off" && !introDone && ready && p.currentPosition <= INTRO_WINDOW_MS
+            setSkipButton(skipLabel, show)
         }
+    }
+
+    private fun setSkipButton(label: String, show: Boolean) {
+        // Runs twice a second; only touch the view when something changes.
+        if (skipIntro.text.toString() != label) skipIntro.text = label
+        val v = if (show) View.VISIBLE else View.GONE
+        if (skipIntro.visibility != v) skipIntro.visibility = v
     }
 
     private fun skipOpening() {
         val p = player ?: return
-        val store = App.store
+        if (introDone) return
         val pos = p.currentPosition
         introDone = true
+        undoSkipPos = pos
+        undoSkipUntil = SystemClock.uptimeMillis() + UNDO_SKIP_MS
+        p.seekTo(pos + App.store.introSeconds * 1000L)
+        setSkipButton(undoLabel, true)
+    }
+
+    private fun canUndoSkip() = undoSkipPos >= 0 && SystemClock.uptimeMillis() <= undoSkipUntil
+
+    /** Goes back to where Skip opening was pressed, if that was in the last few seconds. */
+    private fun undoSkip(p: Player): Boolean {
+        val ok = canUndoSkip()
+        val pos = undoSkipPos
+        undoSkipPos = -1L
+        if (!ok) return false
+        p.seekTo(pos)
         skipIntro.visibility = View.GONE
-        p.seekTo(pos + store.introSeconds * 1000L)
-        // Remember where this arc's opening starts, so later episodes skip it alone.
-        if (store.introMode == "auto") store.setIntroStart(episode.arcSlug, pos)
+        return true
     }
 
     private val tick = object : Runnable {
@@ -118,7 +139,14 @@ class PlayerActivity : Activity() {
         nextTitle = findViewById(R.id.nextTitle)
         web = WebHelper(this, findViewById<FrameLayout>(R.id.root))
         skipIntro = findViewById(R.id.skipIntro)
-        skipIntro.setOnClickListener { skipOpening() }
+        val tv = isTv()
+        skipLabel = if (tv) "▲  Skip opening" else "Skip opening"
+        undoLabel = if (tv) "◀  Undo skip" else "Undo skip"
+        skipIntro.text = skipLabel
+        skipIntro.setOnClickListener {
+            val p = player
+            if (p != null && canUndoSkip()) undoSkip(p) else skipOpening()
+        }
 
         playerView.setControllerVisibilityListener(PlayerView.ControllerVisibilityListener { v ->
             topInfo.visibility = v
@@ -179,7 +207,7 @@ class PlayerActivity : Activity() {
 
     /** Finds the video file for [ep] (cached, or via the /go/ link) and plays it. */
     private fun start(ep: Episode, forceFresh: Boolean = false) {
-        if (!::episode.isInitialized || episode.slug != ep.slug) introDone = false
+        if (!::episode.isInitialized || episode.slug != ep.slug) { introDone = false; undoSkipPos = -1L }
         episode = ep
         cancelNext()
         infoArc.text = "${ep.arcTitle} • Episode ${ep.number}".uppercase()
@@ -298,15 +326,21 @@ class PlayerActivity : Activity() {
             return super.dispatchKeyEvent(event)
         }
         if (event.action == KeyEvent.ACTION_DOWN && !playerView.isControllerFullyVisible) {
+            // Another remote navigation key (▲ ▼ ▶ OK) ends the chance to undo a skip.
+            // Other keys, such as volume, don't.
+            if (event.keyCode in UNDO_CANCEL_KEYS) undoSkipPos = -1L
             when (event.keyCode) {
-                KeyEvent.KEYCODE_DPAD_LEFT -> { p.seekBack(); playerView.showController(); return true }
+                KeyEvent.KEYCODE_DPAD_LEFT -> {
+                    if (!undoSkip(p)) p.seekBack()
+                    playerView.showController(); return true
+                }
                 KeyEvent.KEYCODE_DPAD_RIGHT -> { p.seekForward(); playerView.showController(); return true }
                 KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> {
                     if (p.isPlaying) p.pause() else p.play()
                     playerView.showController(); return true
                 }
                 KeyEvent.KEYCODE_DPAD_UP -> {
-                    if (skipIntro.visibility == View.VISIBLE) skipOpening() else playerView.showController()
+                    if (skipIntro.visibility == View.VISIBLE && !introDone) skipOpening() else playerView.showController()
                     return true
                 }
                 KeyEvent.KEYCODE_DPAD_DOWN -> { playerView.showController(); return true }
@@ -323,5 +357,11 @@ class PlayerActivity : Activity() {
         const val EXTRA_EPISODE = "episode"
         /** The Skip opening button is offered during the first minutes only. */
         const val INTRO_WINDOW_MS = 4 * 60_000L
+        /** How long after Skip opening ◀ undoes it. */
+        const val UNDO_SKIP_MS = 10_000L
+        private val UNDO_CANCEL_KEYS = setOf(
+            KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_RIGHT,
+            KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER,
+        )
     }
 }

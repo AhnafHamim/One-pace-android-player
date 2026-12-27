@@ -2,6 +2,8 @@ package com.personal.paceplayer
 
 import android.app.Activity
 import android.app.AlertDialog
+import android.content.Context
+import android.content.pm.PackageManager
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -10,6 +12,9 @@ import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
 import coil.load
+
+/** True on Android TV / Google TV, where the remote is the only input. Used to word hints for a remote or for touch. */
+fun Context.isTv(): Boolean = packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
 
 /** Gentle zoom on the focused card, like TV streaming apps. */
 fun View.zoomOnFocus(scale: Float = 1.06f, extra: ((Boolean) -> Unit)? = null) {
@@ -44,7 +49,6 @@ enum class SettingChange { LANGUAGE, VERSION, QUALITY, AUTOPLAY, INTRO }
 val introModes = listOf(
     "off" to "Off",
     "button" to "Show a Skip button (press ▲)",
-    "auto" to "Skip button, then automatic for that arc",
 )
 fun introModeName(m: String) = introModes.firstOrNull { it.first == m }?.second ?: m
 

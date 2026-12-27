@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sizes for wide windows: TVs and the inner screen of a foldable. -->
+<resources>
+    <dimen name="card_width">240dp</dimen>
+    <dimen name="card_height">135dp</dimen>
+    <dimen name="episode_thumb_width">200dp</dimen>
+    <dimen name="episode_thumb_height">112dp</dimen>
+    <dimen name="episode_title_size">17sp</dimen>
+</resources>

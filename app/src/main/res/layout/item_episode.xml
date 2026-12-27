@@ -12,8 +12,8 @@
     android:padding="8dp">
 
     <FrameLayout
-        android:layout_width="200dp"
-        android:layout_height="112dp">
+        android:layout_width="@dimen/episode_thumb_width"
+        android:layout_height="@dimen/episode_thumb_height">
 
         <ImageView
             android:id="@+id/image"
@@ -74,7 +74,7 @@
             android:ellipsize="end"
             android:maxLines="2"
             android:textColor="@color/text"
-            android:textSize="17sp"
+            android:textSize="@dimen/episode_title_size"
             android:textStyle="bold" />
 
         <TextView

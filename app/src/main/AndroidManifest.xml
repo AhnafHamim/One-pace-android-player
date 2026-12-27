@@ -7,6 +7,13 @@
     <uses-feature android:name="android.software.leanback" android:required="false" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
 
+    <!--
+      The home and arc screens follow the device rotation, and they are rebuilt when it
+      rotates or folds, so Android picks the right layout for the window size (layout/
+      for phones, layout-w600dp-h480dp/ for TVs and unfolded foldables).
+      The player stays landscape, and it handles size changes itself so playback isn't
+      interrupted when the device folds or unfolds.
+    -->
     <application
         android:name=".App"
         android:allowBackup="true"
@@ -19,8 +26,7 @@
         <activity
             android:name=".MainActivity"
             android:exported="true"
-            android:screenOrientation="sensorLandscape"
-            android:configChanges="orientation|screenSize|keyboardHidden|navigation">
+            android:configChanges="keyboardHidden|navigation">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -31,8 +37,7 @@
         <activity
             android:name=".ArcActivity"
             android:exported="false"
-            android:screenOrientation="sensorLandscape"
-            android:configChanges="orientation|screenSize|keyboardHidden|navigation" />
+            android:configChanges="keyboardHidden|navigation" />
 
         <activity
             android:name=".PlayerActivity"

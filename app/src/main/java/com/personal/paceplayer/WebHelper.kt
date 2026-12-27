@@ -48,22 +48,27 @@ class WebHelper(private val activity: Activity, parent: ViewGroup) {
         var done = false
         val finish: (String?) -> Unit = { r -> if (!done && id == job) { done = true; cb(r) } }
 
-        fun poll(triesLeft: Int) {
-            if (done || id != job) return
+        // onPageFinished can fire more than once (for example after the Cloudflare check
+        // reloads the page). Each call starts a new poll loop and retires the previous one,
+        // so only one loop keeps retrying, and it always polls the latest page.
+        var loop = 0
+
+        fun poll(myLoop: Int, triesLeft: Int) {
+            if (done || id != job || myLoop != loop) return
             web.evaluateJavascript(extractJs) { raw ->
                 val json = unquote(raw)
                 if (json != null && json.startsWith("[")) {
                     CookieManager.getInstance().flush()
                     finish(json)
-                } else if (triesLeft > 0) {
-                    main.postDelayed({ poll(triesLeft - 1) }, 1000)
+                } else if (triesLeft > 0 && myLoop == loop) {
+                    main.postDelayed({ poll(myLoop, triesLeft - 1) }, 1000)
                 }
             }
         }
 
         web.webViewClient = object : WebViewClient() {
             override fun onPageFinished(view: WebView, url: String) {
-                if (url.contains("onepace.net", ignoreCase = true) && url.contains("/watch")) poll(40)
+                if (url.contains("onepace.net", ignoreCase = true) && url.contains("/watch")) poll(++loop, 40)
             }
         }
         web.loadUrl(pageUrl)

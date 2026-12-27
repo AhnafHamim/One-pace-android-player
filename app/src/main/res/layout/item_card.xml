@@ -9,8 +9,8 @@
     android:padding="3dp">
 
     <FrameLayout
-        android:layout_width="240dp"
-        android:layout_height="135dp">
+        android:layout_width="@dimen/card_width"
+        android:layout_height="@dimen/card_height">
 
         <ImageView
             android:id="@+id/image"

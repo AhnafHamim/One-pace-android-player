@@ -58,7 +58,17 @@ class MainActivity : Activity() {
         retry.setOnClickListener { refresh(userAsked = true) }
 
         if (Catalog.arcs.isNotEmpty()) render()
-        refresh(userAsked = false)
+        // The screen is rebuilt when the device rotates or folds. Don't reload the site
+        // every time: only on a fresh start, when there is no list yet, or when a load
+        // was cut off by the rebuild.
+        if (savedInstanceState == null || Catalog.arcs.isEmpty() || savedInstanceState.getBoolean(KEY_REFRESHING)) {
+            refresh(userAsked = false)
+        }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(KEY_REFRESHING, refreshing)
     }
 
     override fun onResume() {
@@ -203,5 +213,9 @@ class MainActivity : Activity() {
         status.text = msg
         retry.visibility = View.VISIBLE
         retry.requestFocus()
+    }
+
+    private companion object {
+        const val KEY_REFRESHING = "refreshing"
     }
 }

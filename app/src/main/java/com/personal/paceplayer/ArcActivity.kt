@@ -86,7 +86,8 @@ class ArcActivity : Activity() {
             else -> "▶  Start watching"
         }
         version.text = versionLabel(store)
-        watchedCount.text = "$watched of ${arc.episodes.size} watched  •  Hold OK on an episode for more options"
+        val hint = if (isTv()) "Hold OK on an episode for more options" else "Long-press an episode for more options"
+        watchedCount.text = "$watched of ${arc.episodes.size} watched  •  $hint"
     }
 
     private fun playEpisode(ep: Episode) {
